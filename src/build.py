@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from funnel_copy import FUNNEL  # noqa: E402
+from legal_copy import LEGAL, OTHER_LANG_LABEL  # noqa: E402
 
 CONFIG = {
     "domain": "https://astro-diary.com",
@@ -18,8 +19,10 @@ CONFIG = {
     "app_store": "#app-store",
     "google_play": "#google-play",
     # TODO: replace with the real legal pages.
-    "privacy": "#privacy",
-    "terms": "#terms",
+    # Operator named in the privacy policy and terms (from build-and-build.com).
+    "operator": {"company": "BuildAndBuild OÜ", "address": "Sepapaja tn 6, 11415 Tallinn, Estonia",
+                 "regcode": "17378955", "email": "contact@build-and-build.com"},
+    "legal_date": {"cs": "29. listopadu 2026", "en": "29 November 2026", "es": "29 de noviembre de 2026"},
     "year": "2026",
     # RevenueCat Web Billing. apiKey = the Web Billing app's PUBLIC key (dashboard → Apps → Web).
     # Empty key: the paywall shows the placeholder "prices" below and "buy" continues in the app.
@@ -50,6 +53,7 @@ COPY = {
     fine="Bez registrace. Váš deník zůstává zdarma, navždy.",
     as_small="Stáhnout v", gp_small="Nyní na",
     # hero phone
+    ph_alt="Hlavní obrazovka aplikace AstroDiary: dnešní den, fáze Měsíce a doporučení na dnešek",
     ph_date="pondělí 7. prosince", ph_hello="Dobré ráno, Evo",
     ph_title="Den, kdy jdete vlastní cestou", ph_sub="Dnes vás vede Slunce ve Lvu",
     ph_l1="Zaměřte se na", ph_t1="Rozhovor, který dlouho odkládáte",
@@ -110,6 +114,7 @@ COPY = {
     lead="Every morning, your day read from your own birth chart. And how you fit with the people you care about.",
     fine="No account needed. Your diary stays free, forever.",
     as_small="Download on the", gp_small="Get it on",
+    ph_alt="The AstroDiary main screen: today's headline, the Moon phase and today's recommendations",
     ph_date="Monday, December 7", ph_hello="Good morning, Eva",
     ph_title="A day to walk your own path", ph_sub="Today your Sun in Leo leads the way",
     ph_l1="Lean into", ph_t1="The conversation you have been putting off",
@@ -169,6 +174,7 @@ COPY = {
     lead="Cada mañana, tu día leído desde tu propia carta natal. Y cómo encajas con las personas que quieres.",
     fine="Sin registro. Tu diario es gratis, para siempre.",
     as_small="Descárgalo en el", gp_small="Disponible en",
+    ph_alt="La pantalla principal de AstroDiary: el titular del día, la fase de la Luna y las recomendaciones de hoy",
     ph_date="lunes, 7 de diciembre", ph_hello="Buenos días, Eva",
     ph_title="Un día para seguir tu propio camino", ph_sub="Hoy te guía tu Sol en Leo",
     ph_l1="Dale espacio a", ph_t1="Esa conversación que llevas tiempo aplazando",
@@ -352,16 +358,8 @@ def page(lang):
     <p class="fine">{escape(c["fine"])}</p>
     <a class="try-link" href="#match">{escape(c["m_try"])} <span aria-hidden="true">&#8595;</span></a>
   </div>
-  <div class="phone" aria-hidden="true"><div class="screen">
-    <div class="scr-date">{escape(c["ph_date"])}</div>
-    <div class="scr-hello">{escape(c["ph_hello"])}</div>
-    <div class="sun"><i></i></div>
-    <div class="scr-title">{escape(c["ph_title"])}</div>
-    <div class="scr-sub">{escape(c["ph_sub"])}</div>
-    <div class="mini"><div class="label">{escape(c["ph_l1"])}</div><p>{escape(c["ph_t1"])}</p></div>
-    <div class="mini"><div class="label">{escape(c["ph_l2"])}</div><p>{escape(c["ph_t2"])}</p></div>
-    <div class="mini aff"><div class="label">{escape(c["f5_label"])}</div><p>{escape(c["f5_quote"])}</p></div>
-    <div class="tabbar">{tabs}</div>
+  <div class="phone"><div class="screen shot">
+    <img src="{r}assets/img/today-cs.webp" alt="{escape(c["ph_alt"])}" width="600" height="1304" fetchpriority="high">
   </div></div>
 </div></section>
 
@@ -439,9 +437,9 @@ def page(lang):
 <footer><div class="wrap">
   <div class="foot-brand"><img src="{r}assets/img/symbol.svg" alt="" width="26" height="26">AstroDiary</div>
   <nav aria-label="Footer">
-    <a href="{CONFIG["privacy"]}">{escape(c["privacy"])}</a>
-    <a href="{CONFIG["terms"]}">{escape(c["terms"])}</a>
-    <span>© {CONFIG["year"]} AstroDiary · astro-diary.com · {escape(c["foot"])}</span>
+    <a href="{r}{PATHS[lang]}{LEGAL[lang]["privacy"]["slug"]}">{escape(c["privacy"])}</a>
+    <a href="{r}{PATHS[lang]}{LEGAL[lang]["terms"]["slug"]}">{escape(c["terms"])}</a>
+    <span>© {CONFIG["year"]} {escape(CONFIG["operator"]["company"])} · astro-diary.com · {escape(c["foot"])}</span>
   </nav>
 </div></footer>
 
@@ -457,10 +455,71 @@ els.forEach(function(e){{io.observe(e)}});}})();
 """
 
 
+def legal_page(lang, kind):
+    c, L = COPY[lang], LEGAL[lang][kind]
+    r = "../" * (2 if PATHS[lang] else 1)
+    v = dict(CONFIG["operator"], date=CONFIG["legal_date"][lang])
+    def fill(t):
+        out = escape(t.format(**{k: v[k] for k in v}))
+        mail = escape(v["email"])
+        return out.replace(mail, f'<a href="mailto:{mail}">{mail}</a>', 1)
+    body = []
+    for h, paras in L["sections"]:
+        body.append(f"<h2>{escape(h)}</h2>")
+        items = [p for p in paras if p.startswith("- ")]
+        for p in paras:
+            if not p.startswith("- "):
+                body.append(f"<p>{fill(p)}</p>")
+            elif p is items[0]:
+                body.append("<ul>" + "".join(f"<li>{fill(x[2:])}</li>" for x in items) + "</ul>")
+    others = " · ".join(f'<a href="{r}{PATHS[o]}{LEGAL[o][kind]["slug"]}" hreflang="{o}" lang="{o}">{OTHER_LANG_LABEL[o]}</a>' for o in LANGS if o != lang)
+    url = f'{CONFIG["domain"]}/{PATHS[lang]}{L["slug"]}'
+    alts = "".join(f'<link rel="alternate" hreflang="{o}" href="{CONFIG["domain"]}/{PATHS[o]}{LEGAL[o][kind]["slug"]}">' for o in LANGS)
+    langs = "".join(f'<a href="{r}{PATHS[o]}{LEGAL[o][kind]["slug"]}" hreflang="{o}" lang="{o}"{CUR if o == lang else ""}>{COPY[o]["lang_name"]}</a>' for o in LANGS)
+    return f"""<!doctype html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{escape(L["title"])} – AstroDiary</title>
+<meta name="description" content="{escape(L["title"])} – AstroDiary, {escape(v["company"])}">
+<meta name="theme-color" content="#0B0A12">
+<link rel="canonical" href="{url}">
+{alts}
+<link rel="icon" type="image/png" href="{r}assets/img/favicon-64.png">
+<link rel="stylesheet" href="{r}assets/style.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+<header class="top"><div class="wrap">
+  <a class="brand" href="{r}{PATHS[lang]}index.html"><img src="{r}assets/img/logo.svg" alt="AstroDiary" width="166" height="30"></a>
+  <nav class="langs" aria-label="{c["lang_label"]}">{langs}</nav>
+</div></header>
+<main class="legal"><div class="wrap">
+  <a class="legal-back" href="{r}{PATHS[lang]}index.html">← AstroDiary</a>
+  <h1>{escape(L["title"])}</h1>
+  <p class="legal-date">{fill(L["updated"])}</p>
+  <p class="legal-intro">{fill(L["intro"])}</p>
+  {"".join(body)}
+  <p class="legal-langs">{others}</p>
+</div></main>
+<footer><div class="wrap">
+  <div class="foot-brand"><img src="{r}assets/img/symbol.svg" alt="" width="26" height="26">AstroDiary</div>
+  <nav aria-label="Footer">
+    <a href="{r}{PATHS[lang]}{LEGAL[lang]["privacy"]["slug"]}">{escape(c["privacy"])}</a>
+    <a href="{r}{PATHS[lang]}{LEGAL[lang]["terms"]["slug"]}">{escape(c["terms"])}</a>
+    <span>© {CONFIG["year"]} {escape(v["company"])} · astro-diary.com</span>
+  </nav>
+</div></footer>
+</body>
+</html>
+"""
+
+
 def funnel_page(lang):
     c, F = COPY[lang], FUNNEL[lang]
     r = "../" * (2 if PATHS[lang] else 1)
-    cfg = dict(CONFIG["prices"][lang], rc=CONFIG["revenuecat"], terms=CONFIG["terms"], privacy=CONFIG["privacy"], icon=r + "assets/img/icon.webp")
+    cfg = dict(CONFIG["prices"][lang], rc=CONFIG["revenuecat"], terms=r + PATHS[lang] + LEGAL[lang]["terms"]["slug"], privacy=r + PATHS[lang] + LEGAL[lang]["privacy"]["slug"], icon=r + "assets/img/icon.webp")
     back_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'
     return f"""<!doctype html>
 <html lang="{lang}">
@@ -502,6 +561,11 @@ def main():
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(page(lang), encoding="utf-8")
         print("wrote", out.relative_to(site.parent))
+        for kind in ("privacy", "terms"):
+            lo = site / PATHS[lang] / LEGAL[lang][kind]["slug"] / "index.html"
+            lo.parent.mkdir(parents=True, exist_ok=True)
+            lo.write_text(legal_page(lang, kind), encoding="utf-8")
+            print("wrote", lo.relative_to(site.parent))
         fo = site / PATHS[lang] / FUNNEL_DIR[lang] / "index.html"
         if FUNNEL_ENABLED:
             fo.parent.mkdir(parents=True, exist_ok=True)
@@ -513,7 +577,8 @@ def main():
     (site / "CNAME").write_text(CONFIG["domain"].split("//")[1] + "\n")  # GitHub Pages custom domain
     (site / ".nojekyll").write_text("")
     (site / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {CONFIG['domain']}/sitemap.xml\n")
-    urls = "".join(f"<url><loc>{CONFIG['domain']}/{PATHS[l]}</loc></url>" for l in LANGS)
+    urls = "".join(f"<url><loc>{CONFIG['domain']}/{PATHS[l]}{x}</loc></url>" for l in LANGS
+                   for x in ("", LEGAL[l]["privacy"]["slug"], LEGAL[l]["terms"]["slug"]))
     (site / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
 
 

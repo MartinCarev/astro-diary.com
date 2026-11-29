@@ -28,8 +28,9 @@ src/og/og.html   source of assets/img/og.png (social share image)
 3. Preview: `python3 -m http.server 8787 --directory site` → http://localhost:8787
 
 ## Before going live
+- Legal pages: `src/legal_copy.py` (privacy + terms, cs/en/es; operator in `CONFIG["operator"]`). They mirror the
+  app's own "What we keep" screen, so update both together if data handling changes.
 - `CONFIG["app_store"]` / `CONFIG["google_play"]`: real store URLs (currently `#app-store`, `#google-play`).
-- `CONFIG["privacy"]` / `CONFIG["terms"]`: real pages (both stores require a privacy policy URL).
 - Store buttons are drawn in CSS. Apple and Google ask for their official badge artwork
   (Apple Marketing Resources, Google Play badge generator) — swap them in before launch.
 - Phone/card visuals are illustrative HTML mockups, not app screenshots; the names (Eva, Tomáš) are examples.
