@@ -13,6 +13,15 @@ src/build.py     generates the three index.html files (copy + config live here)
 src/og/og.html   source of assets/img/og.png (social share image)
 ```
 
+## Live
+- **https://astro-diary.com** is hosted on **GitHub Pages** from the public repo
+  [MartinCarev/astro-diary.com](https://github.com/MartinCarev/astro-diary.com).
+- Every push to `main` runs `.github/workflows/pages.yml`, which publishes the `site/` folder.
+  So: edit → `python3 src/build.py` → commit → push. Nothing else to do.
+- DNS at GoDaddy: four `A @` records → 185.199.108.153 / .109.153 / .110.153 / .111.153, and `CNAME www` →
+  `martincarev.github.io`. `site/CNAME` (written by the build) tells GitHub the domain.
+- HTTPS: GitHub's free Let's Encrypt certificate, with "Enforce HTTPS" on in repo Settings → Pages.
+
 ## Editing
 1. Change copy or links in `src/build.py` (`COPY` per language, `CONFIG` for store/legal URLs).
 2. Run `python3 src/build.py` (Python 3.8+, no packages needed).
