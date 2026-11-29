@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64.00 64.00" width="64" height="64" role="img" aria-label="AstroDiary">
+  <title>AstroDiary</title>
+  <defs><radialGradient id="adGold" gradientUnits="userSpaceOnUse" cx="21.70" cy="22" r="34"><stop offset="0" stop-color="#FFF1C4"/><stop offset="0.35" stop-color="#F2C46E"/><stop offset="0.75" stop-color="#C98A2E"/><stop offset="1" stop-color="#8A5A1C"/></radialGradient></defs>
+  <path d="M26.47 13.96A20.1 20.1 0 1 0 47.52 43.09A18.3 18.3 0 0 1 26.47 13.96Z" fill="url(#adGold)"/>
+  <path d="M47.56 8.44Q48.92 15.08 55.56 16.44Q48.92 17.8 47.56 24.44Q46.20 17.8 39.56 16.44Q46.20 15.08 47.56 8.44Z" fill="#E9E4D8"/>
+</svg>
